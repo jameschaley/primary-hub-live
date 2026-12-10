@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b21b6">
+<title>Primary Hub Live</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E">
+<style>
+:root{--p:#5b21b6;--p2:#7c3aed;--ink:#1e1b4b;--bg:#f5f3ff;--ok:#16a34a;--no:#dc2626;--gold:#f59e0b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);overscroll-behavior:none}
+body{display:flex;flex-direction:column;min-height:100dvh}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:linear-gradient(120deg,var(--p),var(--p2));color:#fff;font-weight:700}
+header .me{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px}
+header .pts{background:#fff3;border-radius:20px;padding:2px 12px}
+header .dot{width:10px;height:10px;border-radius:50%;background:#4ade80}header .dot.off{background:#f87171}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:16px;text-align:center;max-width:900px;width:100%;margin:0 auto}
+h1{font-size:clamp(26px,5vw,40px);margin:0}h2{margin:0;font-size:clamp(20px,3.5vw,28px)}
+p{margin:0;font-size:clamp(17px,2.6vw,22px)}
+.card{background:#fff;border-radius:22px;padding:22px;box-shadow:0 8px 24px #4c1d9522;width:100%}
+.big-emoji{font-size:clamp(64px,14vw,120px);line-height:1}
+input.code{font:800 clamp(34px,8vw,56px)/1 system-ui;text-transform:uppercase;letter-spacing:.3em;text-align:center;width:min(100%,420px);padding:14px;border:3px solid var(--p2);border-radius:18px;background:#fff;color:var(--ink)}
+button{font:700 clamp(18px,3vw,24px) system-ui;border:0;border-radius:18px;padding:16px 22px;background:var(--p);color:#fff;cursor:pointer;min-height:56px;touch-action:manipulation}
+button:active{transform:scale(.97)}button:disabled{opacity:.45}
+button.sec{background:#fff;color:var(--p);border:3px solid var(--p2)}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;width:100%}
+.names button{background:#fff;color:var(--ink);border:3px solid #ddd6fe;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px}
+.names button .e{font-size:52px;line-height:1}.names button.taken{opacity:.35}
+.q{font-size:clamp(20px,3.4vw,30px);font-weight:700;white-space:pre-wrap;text-align:left;max-height:34vh;overflow:auto}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opts button{background:#fff;color:var(--ink);border:4px solid var(--c);text-align:left;display:flex;gap:12px;align-items:center;padding:14px 16px;font-size:clamp(19px,3vw,26px)}
+.opts button b{flex:none;width:44px;height:44px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center}
+.opts button.sel{background:var(--c);color:#fff}.opts button.sel b{background:#fff;color:var(--c)}
+.bar{height:14px;background:#ddd6fe;border-radius:8px;width:100%;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);width:100%}
+.res{font-size:clamp(28px,6vw,48px);font-weight:800}.good{color:var(--ok)}.bad{color:var(--no)}
+.team{display:inline-block;background:var(--p);color:#fff;border-radius:20px;padding:4px 14px;font-size:18px}
+.stage{position:relative;width:100%;background:#1e1b4b;border-radius:18px;overflow:hidden}
+.stage button{position:absolute;padding:2px;min-height:0;border-radius:14px;background:#fde68aee;color:#1e1b4b;font-size:clamp(14px,2.4vw,22px);line-height:1.1;overflow:hidden}
+.stage button.hit{background:#4ade80}
+.hint{font-size:18px;opacity:.8}
+.pulse{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.06)}}
+.err{color:var(--no);font-weight:700}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><span>🏆 Primary Hub Live</span><span class="me" id="me" hidden><span id="meE"></span><span id="meN"></span><span class="pts" id="mePts">0 pts</span></span><span class="dot off" id="dot" title="Connection" style="margin-left:8px"></span></header>
+<main id="m" aria-live="polite"></main>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)},M=$('#m');
+var COL=['#2563eb','#db2777','#059669','#d97706'];
+var qs=new URLSearchParams(location.search);
+var S={code:(qs.get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),pid:null,dev:null,me:null,pts:0,ws:null,roster:[],teacher:false,phase:'code',q:null,sel:null,retry:0,timer:null,ctl:null,closed:false};
+try{S.dev=localStorage.getItem('phl-dev');if(!S.dev){S.dev=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('phl-dev',S.dev)}}catch(e){S.dev=Math.random().toString(36).slice(2)}
+try{var sv=JSON.parse(sessionStorage.getItem('phl-me')||'null');if(sv&&sv.code===S.code)S.pid=sv.pid}catch(e){}
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function clear(){M.innerHTML='';clearInterval(S.timer)}
+function setMe(){var me=$('#me');if(!S.me){me.hidden=true;return}me.hidden=false;$('#meE').textContent=S.me.emoji||'🙂';$('#meN').textContent='';$('#mePts').textContent=S.pts+' pt'+(S.pts===1?'':'s')}
+function dot(on){$('#dot').className='dot'+(on?'':' off')}
+function send(o){if(S.ws&&S.ws.readyState===1)S.ws.send(JSON.stringify(o))}
+
+/* ---------- screens ---------- */
+function screenCode(err){S.phase='code';clear();M.append(el('div','big-emoji','📱'),el('h1',0,'Join the class'),el('p',0,'Type the code from the board'));
+  var i=el('input','code');i.maxLength=6;i.autocapitalize='characters';i.autocomplete='off';i.setAttribute('aria-label','Class code');i.inputMode='text';M.append(i);
+  if(err)M.append(el('p','err',err));
+  var b=el('button',0,'Join');b.onclick=function(){var v=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<3)return;S.code=v;connect()};i.onkeydown=function(e){if(e.key==='Enter')b.click()};M.append(b);setTimeout(function(){i.focus()},100)}
+function screenNames(){S.phase='names';clear();M.append(el('h1',0,'Which one is you?'),el('p',0,'Tap your emoji'));
+  var g=el('div','names');S.roster.forEach(function(p){var b=el('button',p.taken&&p.id!==S.pid?'taken':'');b.append(el('span','e',p.emoji||'🙂'));if(p.taken&&p.id!==S.pid)b.disabled=true;b.onclick=function(){claim(p.id)};g.append(b)});
+  if(!S.roster.length)g.append(el('p',0,S.teacher?'Waiting for your teacher…':'Waiting for your teacher to open the class…'));
+  M.append(g)}
+function claim(pid){S.want=pid;send({t:'join',pid:pid,dev:S.dev})}
+function screenWait(msg,emoji){S.phase='wait';clear();M.append(el('div','big-emoji pulse',emoji||'⏳'),el('h1',0,msg||'Get ready…'))}
+function screenQ(){S.phase='q';clear();var q=S.q;var top=el('div','card');
+  if(q.n)top.append(el('p','hint','Question '+q.n+(q.of?' of '+q.of:'')));top.append(el('div','q',q.text));M.append(top);
+  var bar=null;if(q.secs>0){var w=el('div','bar');bar=el('i');w.append(bar);M.append(w);var t0=Date.now(),tot=q.secs*1000;S.timer=setInterval(function(){var left=Math.max(0,tot-(Date.now()-t0));bar.style.width=(left/tot*100)+'%';if(left<=0){clearInterval(S.timer);lock()}},100)}
+  var o=el('div','opts');q.options.forEach(function(opt,i){var b=el('button');b.style.setProperty('--c',COL[i%4]);b.append(el('b',0,'ABCD'[i]||String(i+1)),el('span',0,opt));b.onclick=function(){answer(opt,b)};o.append(b)});M.append(o);S.optsEl=o}
+function lock(){if(S.optsEl)S.optsEl.querySelectorAll('button').forEach(function(b){b.disabled=true})}
+function answer(opt,b){if(S.sel!==null&&S.closed)return;S.sel=opt;send({t:'ans',id:S.q.id,choice:opt});if(S.optsEl)S.optsEl.querySelectorAll('button').forEach(function(x){x.classList.toggle('sel',x===b)});if(navigator.vibrate)navigator.vibrate(20);
+  var st=$('#lockMsg');if(!st){st=el('p','hint');st.id='lockMsg';M.append(st)}st.textContent='Answer locked in – you can change it until time is up.'}
+function screenRes(r){S.phase='res';clear();if(r.total!=null){S.pts=r.total;setMe()}
+  M.append(el('div','big-emoji',r.good?'✅':'❌'),el('div','res '+(r.good?'good':'bad'),r.good?'Correct! +'+(r.pts||1)+' point':'Not this time'));
+  if(!r.good&&r.answer)M.append(el('p',0,'The answer was: '+r.answer));
+  if(r.explain)M.append(el('p','hint',r.explain));
+  if(r.team)M.append(el('span','team',r.team));
+  if(r.good)M.append(el('p','hint','You might be picked for the mini game…'))}
+function screenTurn(g){S.phase='turn';clear();M.append(el('div','big-emoji pulse','🎉'),el('h1',0,"You've been picked!"),el('p',0,'Play the mini game for your team'));
+  var b=el('button',0,'▶ PLAY');b.style.fontSize='34px';b.style.padding='22px 48px';b.onclick=function(){send({t:'play'});b.disabled=true;b.textContent='Go!'};M.append(b);if(navigator.vibrate)navigator.vibrate([60,40,60])}
+function screenCtl(c){S.phase='ctl';clear();S.ctl=c;if(c.title)M.append(el('h2',0,c.title));
+  var st=el('div','stage');st.style.aspectRatio=c.w+' / '+c.h;(c.items||[]).forEach(function(it){var b=el('button',0,it.label||'●');b.style.left=(it.x/c.w*100)+'%';b.style.top=(it.y/c.h*100)+'%';b.style.width=(it.w/c.w*100)+'%';b.style.height=(it.h/c.h*100)+'%';b.setAttribute('aria-label',it.label||'target');
+    b.onclick=function(){send({t:'tap',i:it.i,n:c.n});b.classList.add('hit');if(navigator.vibrate)navigator.vibrate(30)};st.append(b)});M.append(st);
+  M.append(el('p','hint',(c.items&&c.items.length)?(c.hint||'Tap to play! Watch the big screen too.'):'Watch the big screen…'))}
+function screenEnd(msg){S.phase='end';clear();M.append(el('div','big-emoji','👋'),el('h1',0,msg||'Class finished'),el('p',0,S.me?'You scored '+S.pts+' point'+(S.pts===1?'':'s')+' today.':''))}
+
+/* ---------- connection ---------- */
+function connect(){
+  if(S.ws){try{S.ws.onclose=null;S.ws.close()}catch(e){}}
+  var proto=location.protocol==='https:'?'wss:':'ws:';var ws=new WebSocket(proto+'//'+location.host+'/ws?role=student&c='+encodeURIComponent(S.code));S.ws=ws;
+  ws.onopen=function(){S.retry=0;dot(true);if(S.pid&&S.me)send({t:'join',pid:S.pid,dev:S.dev})};
+  ws.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(x){return}on(m)};
+  ws.onclose=function(e){dot(false);if(e.code===4404||e.code===4403||e.code===4429)return;S.retry++;setTimeout(function(){if(!S.stop)connect()},Math.min(8000,700*S.retry))};
+}
+function on(m){switch(m.t){
+ case 'err':S.stop=true;try{sessionStorage.removeItem('phl-me')}catch(e){}screenCode(m.msg||'Could not join');break;
+ case 'hello':S.teacher=m.teacher!==false;if(S.phase==='code'||S.phase==='names'){}if(!S.me)screenNames();break;
+ case 'teacher':S.teacher=m.online;if(!m.online&&S.phase!=='end'){var s=$('#tmsg');if(!s){s=el('p','hint');s.id='tmsg';M.append(s)}s.textContent='Your teacher’s screen is reconnecting…'}else{var t=$('#tmsg');if(t)t.remove();if(S.me)send({t:'join',pid:S.pid,dev:S.dev})}break;
+ case 'roster':S.roster=m.pupils||[];if(!S.me&&(S.phase==='names'||S.phase==='code'||S.phase==='wait'))screenNames();break;
+ case 'ok':if(m.to&&m.to!==S.want&&m.to!==S.pid)break;S.pid=m.to||S.want;S.me={name:m.name,emoji:m.emoji,team:m.team};S.pts=m.points||0;try{sessionStorage.setItem('phl-me',JSON.stringify({code:S.code,pid:S.pid}))}catch(e){}setMe();if(S.phase==='names'||S.phase==='code')screenWait('You’re in! Get ready…','🙌');break;
+ case 'no':if(m.to===S.want){S.want=null;var n=$('#nmsg');screenNames();M.append(el('p','err',m.why==='taken'?'That emoji is already being used on another iPad.':'Could not join with that emoji.'))}break;
+ case 'state':if(m.phase==='lobby'&&S.me&&S.phase!=='q')screenWait(m.msg||'Waiting to start…','⏳');else if(m.phase==='wait'&&S.me&&S.phase!=='q'&&S.phase!=='turn'&&S.phase!=='ctl')screenWait(m.msg||'Next question coming…','👀');else if(m.phase==='end')screenEnd(m.msg);break;
+ case 'q':if(!S.me)break;S.q=m;S.sel=null;S.closed=false;screenQ();break;
+ case 'closeq':if(S.q&&S.q.id===m.id){S.closed=true;lock();if(S.phase==='q'){clearInterval(S.timer);if(S.sel===null)screenWait('Time’s up!','⏰');else screenWait('Answer in! Checking…','🔍')}}break;
+ case 'res':if(S.me)screenRes(m);break;
+ case 'skip':if(S.me)screenWait('Not you this time – the teacher picked someone else','👀');break;
+ case 'turn':if(S.me)screenTurn(m);break;
+ case 'ctl':if(S.me)screenCtl(m);break;
+ case 'mini':if(S.me){S.pts=m.total!=null?m.total:S.pts;setMe();clear();M.append(el('div','big-emoji',m.good?'🏆':'💪'),el('div','res '+(m.good?'good':''),m.text||(m.good?'Great play!':'Good try!')));}break;
+ case 'bye':S.stop=true;screenEnd(m.msg);break;
+}}
+if(S.code){S.phase='names';clear();M.append(el('div','big-emoji pulse','⏳'),el('h1',0,'Joining…'));connect()}else screenCode();
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+})();
+</script>
+</body>
+</html>
