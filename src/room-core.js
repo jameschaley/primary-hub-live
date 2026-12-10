@@ -6,7 +6,8 @@
 const CACHE = ['roster', 'state', 'q'];
 const STUDENT_TYPES = new Set(['join', 'ans', 'play', 'tap', 'leave', 'ping', 'claim']);
 const MAX_STUDENTS = 120;
-const MAX_BYTES = 16000;
+const MAX_BYTES = 16000; // pupils' messages
+const MAX_TEACHER_BYTES = 300000; // teacher's picture frames
 
 function send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (e) { /* socket gone */ } }
 const teachers = (room) => room.sockets().filter((w) => room.getAtt(w).role === 'teacher');
@@ -43,7 +44,7 @@ async function replay(room, ws) {
 }
 
 export async function onMessage(room, ws, text) {
-  if (typeof text !== 'string' || text.length > MAX_BYTES) return;
+  if (typeof text !== 'string' || text.length > MAX_TEACHER_BYTES) return;
   let msg; try { msg = JSON.parse(text); } catch (e) { return; }
   if (!msg || typeof msg.t !== 'string') return;
   const att = room.getAtt(ws);
@@ -57,7 +58,7 @@ export async function onMessage(room, ws, text) {
     await room.touch();
     return;
   }
-  if (att.role !== 'student' || !STUDENT_TYPES.has(msg.t)) return;
+  if (att.role !== 'student' || !STUDENT_TYPES.has(msg.t) || text.length > MAX_BYTES) return;
   const now = Date.now();
   if (now - (att.ts || 0) > 1000) { att.ts = now; att.n = 0; }
   if (++att.n > 30) { room.setAtt(ws, att); return; }
@@ -73,7 +74,7 @@ export async function onMessage(room, ws, text) {
   if (!att.pid) return;
   const clean = { t: msg.t, from: att.pid };
   if (msg.t === 'ans') { clean.id = msg.id; clean.choice = String(msg.choice == null ? '' : msg.choice).slice(0, 400); }
-  else if (msg.t === 'tap') { clean.i = msg.i | 0; clean.n = msg.n | 0; }
+  else if (msg.t === 'tap') { clean.i = msg.i | 0; clean.n = msg.n | 0; if (msg.x != null) { clean.x = msg.x | 0; clean.y = msg.y | 0; } }
   teachers(room).forEach((w) => send(w, clean));
 }
 
