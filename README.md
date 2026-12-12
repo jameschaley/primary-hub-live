@@ -50,6 +50,8 @@ Among the pupils who got the question right:
 3. if still tied, whoever has **waited longest**;
 4. then random.
 
+**Finale questions are different:** every pupil answers, and the finale is played by a pupil picked completely at random from everyone who got it right, whatever their team.
+
 A pupil joining late is lifted to the lowest turn-count of the others so they can't take several turns in a row to "catch up".
 The Live Class panel shows each pupil's turn count. **Reset turn counts** puts everyone level again.
 
